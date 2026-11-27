@@ -24,6 +24,7 @@ import '../main_screens/gallery.dart';
 import '../main_screens/rate_page.dart';
 import '../main_screens/calculator_page.dart';
 import '../main_screens/portfolio_page.dart';
+import '../main_screens/service_booking_page.dart';
 
 class MyBottomBar extends StatefulWidget {
   const MyBottomBar({super.key});
@@ -33,7 +34,7 @@ class MyBottomBar extends StatefulWidget {
 }
 
 class _MyBottomBarState extends State<MyBottomBar> {
-  int _selectedIndex = 1;
+  int _selectedIndex = 0;
   String message1 = "";
   var data;
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
@@ -104,9 +105,9 @@ class _MyBottomBarState extends State<MyBottomBar> {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        if (_selectedIndex != 2) {
+        if (_selectedIndex != 0) {
           setState(() {
-            _selectedIndex = 2;
+            _selectedIndex = 0;
           });
           return false;
         }
@@ -492,6 +493,24 @@ class _MyBottomBarState extends State<MyBottomBar> {
                         },
                       ),
                     ),
+                  _buildPremiumMenuItem(
+                    icon: Icons.store_mall_directory_rounded,
+                    title: 'contact_us'.tr,
+                    subtitle: 'Store location, phones & bank details',
+                    iconGradient: [Color(0xFF3B82F6), Color(0xFF1D4ED8)],
+                    onTap: () {
+                      Navigator.pop(context);
+                      Get.to(() => Scaffold(
+                        appBar: AppBar(
+                          title: Text('contact_us'.tr, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          backgroundColor: app_info.primaryColor,
+                          iconTheme: IconThemeData(color: Colors.white),
+                        ),
+                        body: ContactUs_Screen(),
+                      ));
+                    },
+                  ),
+                  SizedBox(height: 10),
                   _buildPremiumMenuItem(
                     icon: Icons.star_rounded,
                     title: 'leave_review'.tr,
@@ -1357,13 +1376,13 @@ class _MyBottomBarState extends State<MyBottomBar> {
 
   Widget _getSelectedTabContent() {
     if (_selectedIndex == 0) {
-      return Center(child: ContactUs_Screen());
-    } else if (_selectedIndex == 1) {
       return Center(child: RatePage());
-    } else if (_selectedIndex == 2) {
-      return Center(child: Gallery());
-    } else if (_selectedIndex == 3) {
+    } else if (_selectedIndex == 1) {
       return Center(child: CalculatorPage());
+    } else if (_selectedIndex == 2) {
+      return Center(child: ServiceBookingPage());
+    } else if (_selectedIndex == 3) {
+      return Center(child: Gallery());
     } else if (_selectedIndex == 4) {
       return Center(child: PortfolioPage());
     } else {
@@ -1411,24 +1430,24 @@ class _MyBottomBarState extends State<MyBottomBar> {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _buildNavItem(
-                    icon: Icons.contact_phone_rounded,
-                    label: 'contact_us'.tr,
+                    icon: Icons.bar_chart_rounded,
+                    label: 'live_bhaw'.tr,
                     index: 0,
                   ),
                   _buildNavItem(
-                    icon: Icons.bar_chart_rounded,
-                    label: 'live_bhaw'.tr,
+                    icon: Icons.calculate_rounded,
+                    label: 'calculator'.tr,
                     index: 1,
                   ),
                   SizedBox(width: 45), // Space for centered FAB
                   _buildNavItem(
-                    icon: Icons.photo_library_rounded,
-                    label: 'gallery'.tr,
+                    icon: Icons.event_available_rounded,
+                    label: 'book_slot'.tr,
                     index: 2,
                   ),
                   _buildNavItem(
-                    icon: Icons.calculate_rounded,
-                    label: 'Calculator',
+                    icon: Icons.photo_library_rounded,
+                    label: 'gallery'.tr,
                     index: 3,
                   ),
                 ],
