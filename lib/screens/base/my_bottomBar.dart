@@ -512,6 +512,24 @@ class _MyBottomBarState extends State<MyBottomBar> {
                   ),
                   SizedBox(height: 10),
                   _buildPremiumMenuItem(
+                    icon: Icons.photo_library_rounded,
+                    title: 'gallery'.tr,
+                    subtitle: 'Product catalog & jewelry designs',
+                    iconGradient: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                    onTap: () {
+                      Navigator.pop(context);
+                      Get.to(() => Scaffold(
+                        appBar: AppBar(
+                          title: Text('gallery'.tr, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          backgroundColor: app_info.primaryColor,
+                          iconTheme: IconThemeData(color: Colors.white),
+                        ),
+                        body: Gallery(),
+                      ));
+                    },
+                  ),
+                  SizedBox(height: 10),
+                  _buildPremiumMenuItem(
                     icon: Icons.star_rounded,
                     title: 'leave_review'.tr,
                     subtitle: 'Rate us on store',
@@ -1378,11 +1396,11 @@ class _MyBottomBarState extends State<MyBottomBar> {
     if (_selectedIndex == 0) {
       return Center(child: RatePage());
     } else if (_selectedIndex == 1) {
-      return Center(child: CalculatorPage());
+      return Center(child: LiveMcx());
     } else if (_selectedIndex == 2) {
-      return Center(child: ServiceBookingPage());
+      return Center(child: CalculatorPage());
     } else if (_selectedIndex == 3) {
-      return Center(child: Gallery());
+      return Center(child: ServiceBookingPage());
     } else if (_selectedIndex == 4) {
       return Center(child: PortfolioPage());
     } else {
@@ -1435,19 +1453,19 @@ class _MyBottomBarState extends State<MyBottomBar> {
                     index: 0,
                   ),
                   _buildNavItem(
-                    icon: Icons.calculate_rounded,
-                    label: 'calculator'.tr,
+                    icon: Icons.trending_up_rounded,
+                    label: 'mcx'.tr,
                     index: 1,
                   ),
                   SizedBox(width: 45), // Space for centered FAB
                   _buildNavItem(
-                    icon: Icons.event_available_rounded,
-                    label: 'book_slot'.tr,
+                    icon: Icons.calculate_rounded,
+                    label: 'calculator'.tr,
                     index: 2,
                   ),
                   _buildNavItem(
-                    icon: Icons.photo_library_rounded,
-                    label: 'gallery'.tr,
+                    icon: Icons.event_available_rounded,
+                    label: 'book_slot'.tr,
                     index: 3,
                   ),
                 ],

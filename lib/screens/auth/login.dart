@@ -96,10 +96,10 @@ class _MyLoginState extends State<MyLogin> {
     }
 
     setState(() => _isLoading = true);
-    _showLoadingDialog('Checking account in Firebase...');
+    _showLoadingDialog('Verifying account details...');
 
     try {
-      // 1. CONDITION: Check if mobile number exists in Firebase Firestore 'register' collection
+      // 1. CONDITION: Check if mobile number exists in Firestore 'register' collection
       QuerySnapshot userSnapshot = await FirebaseFirestore.instance
           .collection('register')
           .where('mobile', isEqualTo: mobile)
@@ -107,7 +107,7 @@ class _MyLoginState extends State<MyLogin> {
           .get();
 
       if (userSnapshot.docs.isEmpty) {
-        // Number NOT found in Firebase -> DO NOT SEND OTP
+        // Number NOT found -> DO NOT SEND OTP
         if (Get.isDialogOpen ?? false) Get.back();
         setState(() => _isLoading = false);
 
@@ -134,9 +134,9 @@ class _MyLoginState extends State<MyLogin> {
         return;
       }
 
-      // 2. Number exists -> Send official SMS OTP via Firebase Authentication
+      // 2. Number exists -> Send SMS OTP
       if (Get.isDialogOpen ?? false) Get.back();
-      _showLoadingDialog('Dispatching OTP via Firebase SMS...');
+      _showLoadingDialog('Sending OTP via SMS...');
 
       String fullPhoneNumber = '+91$mobile';
 
@@ -167,7 +167,7 @@ class _MyLoginState extends State<MyLogin> {
           }
 
           Get.snackbar(
-            'Firebase Auth Error',
+            'Verification Error',
             errorMsg,
             backgroundColor: Colors.redAccent,
             colorText: Colors.white,
@@ -187,7 +187,7 @@ class _MyLoginState extends State<MyLogin> {
 
           Get.snackbar(
             'OTP Sent',
-            'Official Firebase SMS OTP sent to $fullPhoneNumber. Please enter it below.',
+            'OTP sent via SMS to $fullPhoneNumber. Please enter it below.',
             backgroundColor: Colors.green.shade800,
             colorText: Colors.white,
             duration: const Duration(seconds: 5),
@@ -205,7 +205,7 @@ class _MyLoginState extends State<MyLogin> {
       String err = e.toString();
       if (err.contains('channel-error') || err.contains('FirebaseAuthHostApi')) {
         err =
-            'Firebase Auth native plugin linked. Please completely STOP the running app and RE-RUN it (press Stop in VS Code, then Run).';
+            'Verification service updating. Please completely restart the app (press Stop in editor, then Run).';
       }
       Get.snackbar(
         'Error',
@@ -246,16 +246,16 @@ class _MyLoginState extends State<MyLogin> {
     }
 
     setState(() => _isLoading = true);
-    _showLoadingDialog('Verifying OTP with Firebase servers...');
+    _showLoadingDialog('Verifying OTP code...');
 
     try {
-      // Create Firebase Phone Auth credential
+      // Create Phone Auth credential
       PhoneAuthCredential credential = PhoneAuthProvider.credential(
         verificationId: _verificationId!,
         smsCode: enteredOtp,
       );
 
-      // Sign in with Firebase Authentication
+      // Sign in with Phone Authentication
       UserCredential userCredential =
           await _auth.signInWithCredential(credential);
 
@@ -266,7 +266,7 @@ class _MyLoginState extends State<MyLogin> {
         setState(() => _isLoading = false);
         Get.snackbar(
           'Verification Failed',
-          'Could not authenticate credentials with Firebase.',
+          'Could not authenticate credentials. Please try again.',
           backgroundColor: Colors.redAccent,
           colorText: Colors.white,
           snackPosition: SnackPosition.BOTTOM,
@@ -449,7 +449,7 @@ class _MyLoginState extends State<MyLogin> {
                           child: Text(
                             _step == 0
                                 ? 'Enter your registered mobile number'
-                                : 'Enter the 6-digit SMS code sent by Firebase to +91 ${_mobileController.text}',
+                                : 'Enter the 6-digit SMS code sent to +91 ${_mobileController.text}',
                             style: TextStyle(
                               color: Colors.white.withOpacity(0.65),
                               fontSize: isSmallScreen ? 13 : 15,

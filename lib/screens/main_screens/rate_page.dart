@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/cupertino.dart';
 import 'package:html/parser.dart';
@@ -122,92 +123,131 @@ class _RatePageState extends State<RatePage>
 
   Future<void> fetchMCXRates() async {
     try {
-      // Fetch the HTML of the website
-      final response = await http.get(Uri.parse('https://mcxlive.org/'));
+      final response = await http.get(
+        Uri.parse('https://liveapi.uk/com/mlin99/index.php'),
+        headers: {
+          'accept': 'application/json, text/plain, */*',
+          'accept-language': 'en-US,en;q=0.5',
+          'origin': 'https://mcxlive.in',
+          'referer': 'https://mcxlive.in/',
+          'user-agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+        },
+      ).timeout(const Duration(seconds: 8));
 
       if (response.statusCode == 200) {
-        final document = parse(response.body);
+        final dynamic decoded = jsonDecode(response.body);
+        if (decoded is List) {
+          mcxSilverDataList.clear();
 
-        // Clear the previous data
-        mcxSilverDataList.clear();
-
-        // Get all rows in the table
-        final rows = document.querySelectorAll('table tbody tr');
-
-        // Get the update time if available
-        final updateTimeElement = document.querySelector('.text-primary');
-        if (updateTimeElement != null) {
-          lastUpdateTime = updateTimeElement.text.trim();
-        }
-
-        for (var row in rows) {
-          final cells = row.querySelectorAll('td');
-
-          // Check if row has the expected structure
-          if (cells.length >= 7) {
-            final commodityName = cells[0].text.trim();
-            final spotPrice = cells[1].text.trim().replaceAll(',', '');
-            final changePrice = cells[2].text.trim().replaceAll(',', '');
-            final changePercent =
-                cells[3].text.trim().replaceAll('%', '').replaceAll(',', '');
-            final openPrice =
-                cells[4].text.trim().replaceAll(',', ''); // Using as open price
-            final highPrice = cells[4].text.trim().replaceAll(',', '');
-            final lowPrice = cells[5].text.trim().replaceAll(',', '');
-            final updateTime = cells.length > 7 ? cells[7].text.trim() : '';
-
-            // Check if the data is valid before updating
-            if (spotPrice.isNotEmpty &&
-                changePrice.isNotEmpty &&
-                highPrice.isNotEmpty &&
-                lowPrice.isNotEmpty) {
-              // Look for MCX Gold but not MCX Gold Mini
-              if (commodityName.contains('MCX Gold') &&
-                  !commodityName.contains('Mini')) {
-                setState(() {
-                  goldRate = int.tryParse(spotPrice.split('.').first) ?? 0;
-                  goldCHange = int.tryParse(changePrice.split('.').first) ?? 0;
-                  goldHigh = int.tryParse(highPrice.split('.').first) ?? 0;
-                  goldLow = int.tryParse(lowPrice.split('.').first) ?? 0;
-                });
-              }
-              // Process all MCX Silver variants
-              if (commodityName.contains('MCX Silver')) {
-                // Create MCXSilverData object
-                final silverData = MCXSilverData(
-                  name: commodityName,
-                  price: double.tryParse(spotPrice) ?? 0.0,
-                  change: double.tryParse(changePrice) ?? 0.0,
-                  changePercent: double.tryParse(changePercent) ?? 0.0,
-                  openPrice: double.tryParse(openPrice) ?? 0.0,
-                  highPrice: double.tryParse(highPrice) ?? 0.0,
-                  lowPrice: double.tryParse(lowPrice) ?? 0.0,
-                  updateTime: updateTime,
-                );
-
-                mcxSilverDataList.add(silverData);
-
-                // Update the main silver rate if it's the main MCX Silver (not Mini or Micro)
-                if (commodityName.contains('MCX Silver') &&
-                    !commodityName.contains('Mini') &&
-                    !commodityName.contains('Micro')) {
-                  setState(() {
-                    silverRate = int.tryParse(spotPrice.split('.').first) ?? 0;
-                    silverChange =
-                        int.tryParse(changePrice.split('.').first) ?? 0;
-                    silverHigh = int.tryParse(highPrice.split('.').first) ?? 0;
-                    silverLow = int.tryParse(lowPrice.split('.').first) ?? 0;
-                  });
-                }
-              }
+          // Expiry and tender cutoff helper:
+          // MCX trading in near month closes 2 days before the contract expiry date (tender period start).
+          // For 04-Dec-26, tender cut-off is 02-Dec-26.
+          // On or after 02-Dec, it returns false so the app automatically rolls over to Feb 2027 (Gold) and Mar 2027 (Silver)!
+          bool isContractActive(String expiryStr) {
+            if (expiryStr == '-' || expiryStr.isEmpty) return true;
+            try {
+              final parts = expiryStr.trim().split('-');
+              if (parts.length != 3) return true;
+              int day = int.parse(parts[0]);
+              final monthMap = {
+                'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+                'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12
+              };
+              int? month = monthMap[parts[1].toLowerCase()];
+              if (month == null) return true;
+              int year = int.parse(parts[2]);
+              if (year < 100) year += 2000;
+              final expiryDate = DateTime(year, month, day);
+              final cutoff = expiryDate.subtract(const Duration(days: 2));
+              return DateTime.now().isBefore(cutoff);
+            } catch (_) {
+              return true;
             }
+          }
+
+          // Filter Gold contracts (e.g. 04-Dec-26, 05-Feb-27)
+          final goldContracts = decoded.where((item) {
+            final symb = (item['symb'] ?? '').toString().trim().toLowerCase();
+            return symb == 'gold';
+          }).toList();
+
+          // Filter Silver contracts (e.g. 04-Dec-26, 05-Mar-27)
+          final silverContracts = decoded.where((item) {
+            final symb = (item['symb'] ?? '').toString().trim().toLowerCase();
+            return symb == 'silver';
+          }).toList();
+
+          // Auto-rollover:
+          // For Gold: If 04-Dec-26 is expired/tender passed, automatically pick 05-Feb-27 (Feb 2027)!
+          dynamic selectedGold;
+          if (goldContracts.isNotEmpty) {
+            selectedGold = goldContracts.firstWhere(
+              (item) => isContractActive((item['expiry'] ?? '').toString()),
+              orElse: () => goldContracts.firstWhere(
+                (item) => (item['expiry'] ?? '').toString().toLowerCase().contains('feb'),
+                orElse: () => goldContracts.last,
+              ),
+            );
+          }
+
+          // For Silver: MCX has NO February contract. Next contract is strictly 05-Mar-27 (5 Mar 2027, NOT Feb)!
+          dynamic selectedSilver;
+          if (silverContracts.isNotEmpty) {
+            selectedSilver = silverContracts.firstWhere(
+              (item) => isContractActive((item['expiry'] ?? '').toString()),
+              orElse: () => silverContracts.firstWhere(
+                (item) => (item['expiry'] ?? '').toString().toLowerCase().contains('mar'),
+                orElse: () => silverContracts.last,
+              ),
+            );
+          }
+
+          if (mounted) {
+            setState(() {
+              if (selectedGold != null) {
+                goldRate = int.tryParse((selectedGold['rate'] ?? '0').toString().split('.').first) ?? 0;
+                goldCHange = int.tryParse((selectedGold['chg'] ?? '0').toString().split('.').first.replaceAll('+', '')) ?? 0;
+                goldHigh = int.tryParse((selectedGold['high'] ?? '0').toString().split('.').first) ?? 0;
+                goldLow = int.tryParse((selectedGold['low'] ?? '0').toString().split('.').first) ?? 0;
+              }
+
+              if (selectedSilver != null) {
+                silverRate = int.tryParse((selectedSilver['rate'] ?? '0').toString().split('.').first) ?? 0;
+                silverChange = int.tryParse((selectedSilver['chg'] ?? '0').toString().split('.').first.replaceAll('+', '')) ?? 0;
+                silverHigh = int.tryParse((selectedSilver['high'] ?? '0').toString().split('.').first) ?? 0;
+                silverLow = int.tryParse((selectedSilver['low'] ?? '0').toString().split('.').first) ?? 0;
+              }
+
+              // Also populate mcxSilverDataList for the silver cards/table
+              for (var item in decoded) {
+                final symb = (item['symb'] ?? '').toString().trim();
+                final exp = (item['expiry'] ?? '').toString().trim();
+                final rateVal = double.tryParse((item['rate'] ?? '0').toString()) ?? 0.0;
+                final chgVal = double.tryParse((item['chg'] ?? '0').toString()) ?? 0.0;
+                final openVal = double.tryParse((item['open'] ?? '0').toString()) ?? 0.0;
+                final highVal = double.tryParse((item['high'] ?? '0').toString()) ?? 0.0;
+                final lowVal = double.tryParse((item['low'] ?? '0').toString()) ?? 0.0;
+
+                mcxSilverDataList.add(MCXSilverData(
+                  name: exp.isNotEmpty && exp != '-' ? '$symb ($exp)' : symb,
+                  price: rateVal,
+                  change: chgVal,
+                  changePercent: 0.0,
+                  openPrice: openVal,
+                  highPrice: highVal,
+                  lowPrice: lowVal,
+                  updateTime: exp,
+                ));
+              }
+            });
           }
         }
       } else {
-        print('Failed to fetch data. Status Code: ${response.statusCode}');
+        print('Failed to fetch MCX data. Status Code: ${response.statusCode}');
       }
     } catch (e) {
-      print('Error fetching MCX Rates: $e');
+      print('Error fetching MCX Rates via JSON API: $e');
     }
   }
 
