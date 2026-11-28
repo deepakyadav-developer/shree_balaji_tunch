@@ -171,9 +171,9 @@ class _ProductPageState extends State<ProductPage> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           widget.categoryName.toLowerCase().contains("gold")
-                              ? CachedNetworkImage(imageUrl: 'https://cdn-icons-png.flaticon.com/512/2155/2155913.png', height: 150)
+                              ? Image.asset('assets/gif/gold.gif', height: 150)
                               : widget.categoryName.toLowerCase().contains("silver")
-                                  ? CachedNetworkImage(imageUrl: 'https://cdn-icons-png.flaticon.com/512/3233/3233042.png', height: 150)
+                                  ? Image.asset('assets/gif/silver.gif', height: 150)
                                   : Image.asset("assets/images/logo.png", height: 150),
                           SizedBox(height: 20),
                           Text(
@@ -240,6 +240,9 @@ class _ProductPageState extends State<ProductPage> {
                                 child: imageUrl.isNotEmpty ? CachedNetworkImage(
                                   imageUrl: imageUrl,
                                   fit: BoxFit.cover,
+                                  memCacheWidth: 600,
+                                  memCacheHeight: 600,
+                                  fadeInDuration: const Duration(milliseconds: 200),
                                   placeholder: (context, url) {
                                     return Container(
                                       color: app_info.bgColor

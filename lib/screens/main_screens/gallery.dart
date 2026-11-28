@@ -246,13 +246,11 @@ class _GalleryState extends State<Gallery> with AutomaticKeepAliveClientMixin {
                                 return _buildCachedImage(fallbackUrl);
                               }
                               
-                              // Absolute fallback
+                              // Gold & Silver instant local premium assets (used on home rate cards)
                               if (categoryName.toLowerCase().contains('gold')) {
-                                fallbackUrl = 'https://cdn-icons-png.flaticon.com/512/2155/2155913.png';
-                                return _buildCachedImage(fallbackUrl);
+                                return Image.asset('assets/gif/gold.gif', fit: BoxFit.cover);
                               } else if (categoryName.toLowerCase().contains('silver')) {
-                                fallbackUrl = 'https://cdn-icons-png.flaticon.com/512/3233/3233042.png';
-                                return _buildCachedImage(fallbackUrl);
+                                return Image.asset('assets/gif/silver.gif', fit: BoxFit.cover);
                               }
                               
                               return Container(
@@ -526,6 +524,11 @@ class _GalleryState extends State<Gallery> with AutomaticKeepAliveClientMixin {
 
   Widget _buildCachedImage(String url) {
     return CachedNetworkImage(
+      imageUrl: url,
+      fit: BoxFit.cover,
+      memCacheWidth: 500,
+      memCacheHeight: 500,
+      fadeInDuration: const Duration(milliseconds: 200),
       placeholder: (context, url) {
         return Container(
           color: app_info.bgColor.withValues(alpha: 0.1),
@@ -548,8 +551,6 @@ class _GalleryState extends State<Gallery> with AutomaticKeepAliveClientMixin {
           ),
         );
       },
-      imageUrl: url,
-      fit: BoxFit.cover,
     );
   }
 
